@@ -1,0 +1,17 @@
+runs = 3
+min_trigger_rate = 0.8
+max_false_rate = 0.2
+
+should_trigger = [
+  "Quiz me on my flashcards",
+  "Let's review the cards that are due today",
+  "I have 15 minutes, test me on what I learned yesterday",
+  "Start a study session on my linear algebra deck",
+]
+
+should_not_trigger = [
+  "Make me a 6 week plan to learn Spanish",
+  "What is spaced repetition and why does it work?",
+  "Write a Python function that shuffles a list",
+  "Recommend a good book about habits",
+]

@@ -1,6 +1,6 @@
 ---
 name: build-curriculum
-description: Build a structured, sequenced learning curriculum for a subject, skill or exam, with objectives, checkpoints, time estimates and seed flashcards ready for spaced repetition. Use when the user asks for a study plan, syllabus, learning path, course outline, or "how do I learn X in N weeks".
+description: Plan how to learn a subject, skill, language or exam: a sequenced curriculum with modules, objectives, checkpoints, weekly time estimates and seed flashcards. Use when the user wants a study plan, learning plan, roadmap, syllabus or course outline, or asks a learning question such as how should I learn X, where do I start with Y, what order to learn topics in, or how to get good at or ramp up on a topic within a set time. Use it even when a quick answer seems possible, because the skill produces a structured, saved plan. Not for quizzing or reviewing existing flashcards (use study-session).
 ---
 
 # Build curriculum

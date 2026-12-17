@@ -67,7 +67,7 @@ out by 1, then 6 days, then by its ease factor.
 | `stats DECK` | Counts: total, due, new, learning, mature. |
 | `check FILE` | Validate a deck or seed file without changing it. |
 
-Every command takes `--today YYYY-MM-DD`, which is useful for testing and for
+Every command except `check` takes `--today YYYY-MM-DD`, which is useful for testing and for
 catching up on a missed day.
 
 ## Deck format
@@ -94,6 +94,20 @@ is new and due immediately.
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+### Trigger tests
+
+Each skill has a `triggers.toml` listing prompts that should and should not load
+it. Run them against a real agent with [triggerproof](https://github.com/nixusforge/triggerproof):
+
+```bash
+triggerproof run skills --model haiku
+```
+
+The first run found that `build-curriculum` often failed to load on plain
+requests like "where do I start with statistics?". Two rounds of description
+fixes took it from 5 of 8 prompts passing to 12 of 13, including new prompts
+written before each fix. The full numbers are in triggerproof's README.
 
 The tests use only the standard library. They cover the SM-2 intervals and ease
 updates, lapses, the ease floor, due filtering, deck validation, atomic saves, and

@@ -107,4 +107,4 @@ were given the explanation first.
 | `srs.py stats DECK` | Total, due, new, learning and mature counts. |
 | `srs.py check FILE` | Validate a deck or seed file without changing it. |
 
-Every command accepts `--today YYYY-MM-DD` to test scheduling for another date.
+Every command except `check` accepts `--today YYYY-MM-DD` to test scheduling for another date.

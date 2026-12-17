@@ -1,0 +1,22 @@
+runs = 3
+min_trigger_rate = 0.8
+max_false_rate = 0.2
+
+should_trigger = [
+  "Make me a 6 week plan to learn Spanish",
+  "I want to get good at statistics for data science, where do I start and in what order?",
+  "Build a syllabus for learning React with about 5 hours a week",
+  "How should I learn linear algebra in 8 weeks?",
+  "Where should a complete beginner start with machine learning?",  # held out in round 1, tuned on in round 2
+  "Help me prepare for the AWS Solutions Architect exam over the next two months",  # held out in round 1
+  "What order should I learn calculus topics in?",  # held out: written before round 2
+  "I start a data engineering job next month. How do I ramp up on SQL?",  # held out: written before round 2
+]
+
+should_not_trigger = [
+  "Quiz me on my flashcards",
+  "Explain what an eigenvalue is",
+  "Fix the failing test in my repo",
+  "Translate this sentence into French",
+  "Summarize chapter 3 of my biology notes",  # held out: written before tuning
+]
