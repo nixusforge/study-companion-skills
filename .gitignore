@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.srs-*.tmp
+# Learner data: decks and curricula written in a user's own working folder
+curriculum/
+decks/

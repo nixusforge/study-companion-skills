@@ -1,0 +1,22 @@
+{
+  "cards": [
+    {
+      "id": "linear-algebra-01",
+      "front": "What is a basis of a vector space?",
+      "back": "A linearly independent set of vectors that spans the space.",
+      "tags": ["linear-algebra"]
+    },
+    {
+      "id": "linear-algebra-02",
+      "front": "What does the rank-nullity theorem say?",
+      "back": "For a linear map T: V to W with V finite-dimensional, dim V = rank(T) + dim ker(T).",
+      "tags": ["linear-algebra"]
+    },
+    {
+      "id": "linear-algebra-03",
+      "front": "When is a square matrix invertible?",
+      "back": "When its determinant is nonzero, equivalently when its columns are linearly independent.",
+      "tags": ["linear-algebra"]
+    }
+  ]
+}
