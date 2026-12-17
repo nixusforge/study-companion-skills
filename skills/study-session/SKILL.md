@@ -69,9 +69,10 @@ seed paths are relative to the learner's working folder, so pass the full path t
 
 ## Teach before you quiz when it is new
 
-If a card covers something the learner has not met before, a single flashcard is
-not enough. Before the first question, give a brief explanation of 3 to 5 lines and
-a worked example if one fits. Then continue with the card. Mark the card as
+A card that `due` lists as `new` has not been taught yet. Unless the learner says
+they already know that topic, teach it before asking: a brief explanation of 3 to 5
+lines and a worked example if one fits, then the question. A beginner always gets
+this step. A single flashcard is not enough to learn something from scratch. Mark the card as
 "Again" or "Hard" only if the learner's own answer shows the gap, not because they
 were given the explanation first.
 
@@ -82,6 +83,8 @@ were given the explanation first.
    - cards reviewed this session, and how many were Again
    - cards still due today
    - the next module or weak area to look at
+   - how many cards come due this week, from `python3 scripts/srs.py forecast DECK`
+     (one line, such as "12 cards over the next 7 days, most on Thursday")
 3. Keep the summary to a few lines. Do not list every card.
 
 ## Rules
@@ -93,6 +96,8 @@ were given the explanation first.
 - If `srs.py` returns an error, show the error text. Do not record a review you
   did not save. Fix the cause, for example a bad quality value or a missing file,
   then retry.
+- If the learner wants the cards in Anki or on their phone, run `export` and tell
+  them to use File > Import in Anki. The cards start as new there.
 - If the deck file is damaged, run `python3 scripts/srs.py check DECK` and report what
   it says. Do not repair the file by hand without asking.
 
@@ -105,6 +110,8 @@ were given the explanation first.
 | `srs.py due DECK [--limit N]` | List cards due today or earlier, oldest first. |
 | `srs.py review DECK ID QUALITY` | Record one review (0 to 5) and reschedule the card. |
 | `srs.py stats DECK` | Total, due, new, learning and mature counts. |
+| `srs.py forecast DECK [--days N]` | Cards coming due each day, starting today (default 7 days). |
+| `srs.py export DECK OUT.txt` | Write the cards as a text file Anki 2.1.54+ can import. Review history does not carry over; say so. |
 | `srs.py check FILE` | Validate a deck or seed file without changing it. |
 
 Every command except `check` accepts `--today YYYY-MM-DD` to test scheduling for another date.

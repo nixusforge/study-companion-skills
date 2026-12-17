@@ -65,6 +65,8 @@ out by 1, then 6 days, then by its ease factor.
 | `due DECK [--limit N]` | List cards due today or earlier, oldest first. |
 | `review DECK ID QUALITY` | Record a review and reschedule. |
 | `stats DECK` | Counts: total, due, new, learning, mature. |
+| `forecast DECK [--days N]` | How many cards come due each day, starting today. |
+| `export DECK OUT.txt` | Write the cards as a file Anki 2.1.54+ can import (cards only, not review history). |
 | `check FILE` | Validate a deck or seed file without changing it. |
 
 Every command except `check` takes `--today YYYY-MM-DD`, which is useful for testing and for
@@ -110,8 +112,12 @@ fixes took it from 5 of 8 prompts passing to 12 of 13, including new prompts
 written before each fix. The full numbers are in triggerproof's README.
 
 The tests use only the standard library. They cover the SM-2 intervals and ease
-updates, lapses, the ease floor, due filtering, deck validation, atomic saves, and
-the CLI end to end.
+updates, lapses, the ease floor, due filtering, deck validation, atomic saves, the
+Anki export and the CLI end to end. A long-run test replays 200 random review
+histories of 60 reviews each and a month of daily sessions on a 40-card deck,
+checking the scheduling rules on every step. That test found a real bug: SM-2 has
+no ceiling on intervals, so a long run of good answers overflowed the date and
+crashed. Intervals are now capped at 100 years.
 
 ## Status
 

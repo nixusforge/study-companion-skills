@@ -8,6 +8,8 @@ import contextlib
 import io
 import json
 import os
+import random
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -284,6 +286,149 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_cli("due", self.deck, "--today", "tomorrow")
         self.assertEqual(code, 1)
         self.assertIn("YYYY-MM-DD", err)
+
+
+    def test_due_limit_must_be_positive(self):
+        self.run_cli("add", self.deck, "c1", "Q", "A")
+        code, _, err = self.run_cli("due", self.deck, "--limit", "-1")
+        self.assertEqual(code, 1)
+        self.assertIn("--limit", err)
+
+    def test_forecast(self):
+        self.run_cli("add", self.deck, "new", "Q", "A")
+        self.run_cli("add", self.deck, "later", "Q", "A")
+        self.run_cli("review", self.deck, "later", "5", "--today", "2026-01-10")  # due 2026-01-11
+        code, out, _ = self.run_cli("forecast", self.deck, "--days", "3", "--today", "2026-01-10")
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        self.assertTrue(lines[0].startswith("today") and lines[0].split()[1] == "1")
+        self.assertIn("2026-01-11", lines[1])
+        self.assertEqual(lines[1].split()[2], "1")
+        self.assertEqual(lines[2].split()[2], "0")
+        self.assertIn("total in 3 day(s): 2", out)
+        self.assertEqual(self.run_cli("forecast", self.deck, "--days", "0")[0], 1)
+
+    def test_export_to_anki(self):
+        self.run_cli("add", self.deck, "c1", "Line one\nline <two> & a\ttab", "4", "--tags", "linear algebra,basics")
+        out_file = os.path.join(self._tmp.name, "anki.txt")
+        code, out, _ = self.run_cli("export", self.deck, out_file)
+        self.assertEqual(code, 0)
+        self.assertIn("review history is not carried over", out)
+        with open(out_file, encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        lines = text.split("\n")
+        self.assertEqual(lines[:3], ["#separator:tab", "#html:true", "#tags column:3"])
+        self.assertEqual(lines[3].split("\t"),
+                         ["Line one<br>line &lt;two&gt; &amp; a tab", "4", "linear_algebra basics"])
+        self.assertNotIn("\r", text)
+        self.assertEqual(lines[4], "")  # file ends with exactly one newline
+
+    def test_export_to_stdout_and_missing_deck(self):
+        self.run_cli("add", self.deck, "c1", "Q", "A")
+        code, out, _ = self.run_cli("export", self.deck, "-")
+        self.assertEqual((code, out.splitlines()[-1]), (0, "Q\tA\t"))
+        self.assertEqual(self.run_cli("export", self.deck + ".missing", "-")[0], 1)
+
+
+class BadFileTests(unittest.TestCase):
+    def test_non_numeric_fields_give_a_clean_error(self):
+        cases = [("ease", "abc"), ("ease", None), ("ease", float("nan")), ("interval", 1.5),
+                 ("reps", True), ("lapses", "2"), ("interval", float("inf"))]
+        for key, value in cases:
+            with self.subTest(key=key, value=value):
+                with self.assertRaises(DeckError) as ctx:
+                    Card.from_dict({"id": "c", "front": "f", "back": "b", key: value})
+                self.assertIn(key, str(ctx.exception))
+
+    def test_whole_number_floats_are_accepted(self):
+        card = Card.from_dict({"id": "c", "front": "f", "back": "b", "interval": 6.0, "ease": 2})
+        self.assertEqual((card.interval, card.ease), (6, 2.0))
+        self.assertIsInstance(card.interval, int)
+
+
+class LongRunTests(unittest.TestCase):
+    """Simulate months of reviews and check the rules hold on every step."""
+
+    def test_invariants_over_random_review_histories(self):
+        rng = random.Random(1234)
+        for _ in range(200):
+            card, today = new_card(), TODAY
+            lapses = 0
+            for _ in range(60):
+                q = rng.choice([0, 1, 2, 3, 3, 4, 4, 5, 5, 5])
+                before = card
+                card = review_card(card, q, today)
+                lapses += q < 3
+                self.assertGreaterEqual(card.ease, srs.MIN_EASE)
+                self.assertGreaterEqual(card.interval, 1)
+                self.assertEqual(card.due, today + timedelta(days=card.interval))
+                self.assertEqual(card.lapses, lapses)
+                if q < 3:
+                    self.assertEqual((card.reps, card.interval), (0, 1))
+                elif before.reps >= 2 and q >= 4:
+                    # a confident recall never shortens the gap
+                    self.assertGreaterEqual(card.interval, before.interval)
+                self.assertLessEqual(card.interval, srs.MAX_INTERVAL_DAYS)
+                today = min(card.due, TODAY + timedelta(days=3650))
+
+    def test_perfect_student_reaches_long_intervals(self):
+        card, today = new_card(), TODAY
+        for _ in range(8):
+            card = review_card(card, 5, today)
+            today = card.due
+        self.assertGreater(card.interval, 365)  # 1, 6, 17, 50, ... grows past a year
+        self.assertEqual(card.lapses, 0)
+
+    def test_interval_is_capped_instead_of_overflowing(self):
+        card, today = new_card(), TODAY
+        for _ in range(40):
+            card = review_card(card, 5, today)
+        self.assertEqual(card.interval, srs.MAX_INTERVAL_DAYS)
+
+    def test_struggling_student_stays_on_short_intervals(self):
+        card, today = new_card(), TODAY
+        for q in [3, 2, 3, 1, 3, 3, 2] * 4:
+            card = review_card(card, q, today)
+            today = card.due
+            self.assertLessEqual(card.interval, 6)
+        self.assertEqual(card.ease, srs.MIN_EASE)
+
+    def test_a_month_of_daily_sessions_keeps_the_deck_consistent(self):
+        rng = random.Random(7)
+        deck = Deck([new_card(id=f"c{i}") for i in range(40)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "deck.json")
+            for day in range(30):
+                today = TODAY + timedelta(days=day)
+                for card in deck.due_cards(today)[:15]:
+                    deck.review(card.id, rng.choice([2, 3, 4, 5, 5]), today)
+                deck.save(path)
+                deck = Deck.load(path)
+                stats = deck.stats(today)
+                self.assertEqual(stats["new"] + stats["learning"] + stats["mature"], 40)
+            self.assertEqual(sum(n for _, n in deck.forecast(today, 365)), 40)
+
+
+class ScriptTests(unittest.TestCase):
+    """Run srs.py as the agent does: a separate process, from any folder."""
+
+    def test_runs_as_a_script_from_another_directory(self):
+        script = ROOT / "skills" / "study-session" / "scripts" / "srs.py"
+        seed = ROOT / "examples" / "seed-cards.example.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            def run(*args):
+                return subprocess.run([sys.executable, str(script), *args], cwd=tmp,
+                                      capture_output=True, text=True, timeout=30)
+            r = run("import", "decks/la.json", str(seed))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            r = run("due", "decks/la.json", "--limit", "1")
+            card_id = r.stdout.split("\t")[0]
+            self.assertEqual(run("review", "decks/la.json", card_id, "4").returncode, 0)
+            self.assertEqual(run("stats", "decks/la.json").returncode, 0)
+            r = run("review", "decks/la.json", card_id, "9")
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("error:", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
 
 
 if __name__ == "__main__":

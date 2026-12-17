@@ -34,6 +34,8 @@ Commands:
     srs.py due    DECK [--today YYYY-MM-DD] [--limit N]
     srs.py review DECK ID QUALITY [--today YYYY-MM-DD]
     srs.py stats  DECK [--today YYYY-MM-DD]
+    srs.py forecast DECK [--days N] [--today YYYY-MM-DD]
+    srs.py export DECK OUT.txt   (Anki 2.1.54+ text import; - for stdout)
     srs.py check  FILE
 """
 
@@ -53,6 +55,7 @@ DEFAULT_EASE = 2.5
 MIN_QUALITY = 0
 MAX_QUALITY = 5
 MATURE_INTERVAL_DAYS = 21  # cards at or above this interval count as "mature"
+MAX_INTERVAL_DAYS = 36500  # 100 years; SM-2 itself has no ceiling and would overflow dates
 
 
 class DeckError(Exception):
@@ -111,10 +114,10 @@ class Card:
             front=data["front"],
             back=data["back"],
             tags=list(tags),
-            ease=float(data.get("ease", DEFAULT_EASE)),
-            interval=int(data.get("interval", 0)),
-            reps=int(data.get("reps", 0)),
-            lapses=int(data.get("lapses", 0)),
+            ease=_number(data, "ease", DEFAULT_EASE, float),
+            interval=_number(data, "interval", 0, int),
+            reps=_number(data, "reps", 0, int),
+            lapses=_number(data, "lapses", 0, int),
             due=due,
         )
         if card.ease < MIN_EASE:
@@ -122,6 +125,20 @@ class Card:
         if card.interval < 0 or card.reps < 0 or card.lapses < 0:
             raise DeckError(f"card '{card.id}': interval, reps and lapses must be >= 0")
         return card
+
+
+def _number(data: dict, key: str, default, kind):
+    """Read a numeric card field, rejecting text, booleans, NaN and fractions for ints."""
+    value = data.get(key, default)
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if ok and kind is int:
+        ok = float(value).is_integer()
+    if ok:
+        ok = value == value and value not in (float("inf"), float("-inf"))
+    if not ok:
+        what = "a whole number" if kind is int else "a number"
+        raise DeckError(f"card '{data['id']}': '{key}' must be {what}, got {value!r}")
+    return kind(value)
 
 
 def validate_quality(quality: object) -> int:
@@ -140,6 +157,7 @@ def review_card(card: Card, quality: int, today: date) -> Card:
       * ease' = ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)), floored at 1.3
       * q < 3: relearn. reps reset to 0, interval becomes 1 day, lapses += 1
       * q >= 3: interval is 1 day, then 6 days, then round(previous * ease')
+      * intervals are capped at MAX_INTERVAL_DAYS (100 years)
     """
     quality = validate_quality(quality)
     gap = 5 - quality
@@ -156,7 +174,7 @@ def review_card(card: Card, quality: int, today: date) -> Card:
         elif card.reps == 1:
             interval = 6
         else:
-            interval = max(1, round(card.interval * ease))
+            interval = min(MAX_INTERVAL_DAYS, max(1, round(card.interval * ease)))
         reps = card.reps + 1
 
     return Card(
@@ -170,6 +188,12 @@ def review_card(card: Card, quality: int, today: date) -> Card:
         lapses=lapses,
         due=today + timedelta(days=interval),
     )
+
+
+def _anki_field(text: str) -> str:
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("\r\n", "\n").replace("\n", "<br>").replace("\t", " ")
+    return text
 
 
 def _is_due(card: Card, today: date) -> bool:
@@ -235,6 +259,27 @@ class Deck:
             ),
             "mature": sum(1 for c in cards if c.interval >= MATURE_INTERVAL_DAYS),
         }
+
+    def forecast(self, today: date, days: int) -> List[tuple]:
+        """(date, count) for today and the next days-1 days. Overdue and new cards count today."""
+        counts = [0] * days
+        for c in self._cards.values():
+            offset = 0 if c.due is None else (c.due - today).days
+            if offset < days:
+                counts[max(0, offset)] += 1
+        return [(today + timedelta(days=i), n) for i, n in enumerate(counts)]
+
+    def to_anki(self) -> str:
+        """Tab-separated text that Anki 2.1.54+ imports as Basic notes (front, back, tags).
+
+        Only the cards move; Anki cannot import review history from a text file,
+        so every card starts as new there.
+        """
+        lines = ["#separator:tab", "#html:true", "#tags column:3"]
+        for c in self._cards.values():
+            tags = " ".join("_".join(t.split()) for t in c.tags)
+            lines.append("\t".join([_anki_field(c.front), _anki_field(c.back), tags]))
+        return "\n".join(lines) + "\n"
 
     @classmethod
     def from_data(cls, data: object) -> "Deck":
@@ -319,6 +364,8 @@ def _cmd_due(args: argparse.Namespace) -> int:
     deck = Deck.load(args.deck)
     due = deck.due_cards(today)
     if args.limit is not None:
+        if args.limit < 1:
+            raise DeckError("--limit must be 1 or more")
         due = due[: args.limit]
     for card in due:
         status = "new" if card.is_new else f"due {card.due.isoformat()}"
@@ -345,6 +392,31 @@ def _cmd_stats(args: argparse.Namespace) -> int:
     stats = Deck.load(args.deck).stats(today)
     for key in ("total", "due", "new", "learning", "mature"):
         print(f"{key}: {stats[key]}")
+    return 0
+
+
+def _cmd_forecast(args: argparse.Namespace) -> int:
+    if not 1 <= args.days <= 365:
+        raise DeckError("--days must be from 1 to 365")
+    today = _today(args.today)
+    rows = Deck.load(args.deck).forecast(today, args.days)
+    for day, count in rows:
+        label = "today" if day == today else day.strftime("%a %Y-%m-%d")
+        print(f"{label:<15} {count:>4}  {'#' * min(count, 50)}")
+    print(f"total in {args.days} day(s): {sum(n for _, n in rows)}")
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    deck = Deck.load(args.deck)
+    text = deck.to_anki()
+    if args.out == "-":
+        sys.stdout.write(text)
+        return 0
+    with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    print(f"wrote {len(deck)} cards to {args.out}; in Anki use File > Import "
+          "(cards arrive as new, review history is not carried over)")
     return 0
 
 
@@ -391,6 +463,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("deck")
     p.add_argument("--today", help="override today's date (YYYY-MM-DD)")
     p.set_defaults(func=_cmd_stats)
+
+    p = sub.add_parser("forecast", help="how many cards come due each day, starting today")
+    p.add_argument("deck")
+    p.add_argument("--days", type=int, default=7, help="how many days to show (default 7)")
+    p.add_argument("--today", help="override today's date (YYYY-MM-DD)")
+    p.set_defaults(func=_cmd_forecast)
+
+    p = sub.add_parser("export", help="write the cards as a file Anki can import")
+    p.add_argument("deck")
+    p.add_argument("out", help="output .txt file, or - for stdout")
+    p.set_defaults(func=_cmd_export)
 
     p = sub.add_parser("check", help="validate a deck or seed file without changing it")
     p.add_argument("file")
