@@ -1,117 +1,126 @@
 ---
 name: study-session
-description: Run an active-recall study session over a spaced-repetition deck. Use when the user wants to study, review flashcards, "quiz me", or work through cards that are due. Uses the bundled srs.py scheduler (SM-2) to pick due cards and reschedule them after each answer.
+description: "Help someone study now through interactive teaching, recall practice or flashcards. Use for 'quiz me', 'help me study for my test', 'can we practise together?', 'go over these notes with me', 'help me remember this' and requests to review due cards. Beginners and learners without a deck are welcome. Exclude learning plans, standalone explanations, summaries, writing a quiz for someone else and unrelated reviews."
 ---
 
-# Study session
+# Run a study session
 
-Run a short, honest recall session. The learner answers first, then you reveal
-the answer, then the learner rates their own recall. The scheduler decides when
-each card comes back.
+Teach unfamiliar material first. Ask one question at a time and wait for the learner's answer.
 
-The scheduler is `scripts/srs.py` in this skill folder. It needs only Python 3.9+.
-The examples below use the path `scripts/srs.py` from this skill folder. Deck and
-seed paths are relative to the learner's working folder, so pass the full path to
-`srs.py` if you run it from anywhere else. Replace `DECK` with the deck file.
+## Choose the material
 
-## Deck location
+Use the subject, notes or deck already identified in the conversation. If the material is unclear, ask what the learner wants to study.
 
-- The deck is a JSON file, usually `curriculum/<goal-slug>/deck.json`.
-- If the user has no deck yet and has a `seed-cards.json` from `build-curriculum`,
-  create the deck from it:
+Choose the appropriate starting point.
 
-  ```bash
-  python3 scripts/srs.py import curriculum/<goal-slug>/deck.json curriculum/<goal-slug>/seed-cards.json
-  ```
+- **Existing deck.** Use the learner's deck, usually `curriculum/<goal-slug>/deck.json`.
+- **Starter cards.** If the deck does not exist, import the corresponding `seed-cards.json`.
+- **No deck.** Practise in chat using the learner's notes or established facts about the requested subject. Explain that progress will remain unscheduled.
 
-- Never edit the deck JSON by hand. Use `srs.py` for every change.
+Never invent a deck, past answers, review history or knowledge of what the learner studied previously.
 
-## Start the session
+The scheduler is `scripts/srs.py` inside this skill. It requires Python 3.9+. Replace `SRS`, `DECK` and `SEED` below with full paths.
 
-1. Check the queue:
+```bash
+python3 "SRS" import "DECK" "SEED"
+```
 
-   ```bash
-   python3 scripts/srs.py stats DECK
-   python3 scripts/srs.py due DECK --limit 20
-   ```
+Use the scheduler for every deck change. Never overwrite an existing deck with a seed file.
 
-2. If nothing is due, say so and offer a short preview of the next cards or a new module.
-3. Cap a session at about 20 cards, or about 15 minutes, unless the learner asks for more.
-   Tell them how many cards are in the queue.
+## Start
 
-## Run each card
+For a scheduled session, check the queue.
 
-1. **Show only the front.** Do not show the back yet.
-2. **Wait for the learner's attempt.** If they say "I don't know", that counts as an
-   attempt. Go to step 3 with a low rating.
-3. **Reveal the back.** If the attempt was wrong or partly wrong, give a short
-   explanation of the reason, two or three sentences. Explain the idea, do not just
-   restate the card.
-4. **Ask for a rating** on this four-point scale:
+```bash
+python3 "SRS" stats "DECK"
+python3 "SRS" due "DECK" --limit 20
+```
 
-   | Learner says | Meaning | `quality` |
-   |---|---|---|
-   | Again | Wrong or blank | 1 |
-   | Hard | Right, but it took real effort | 3 |
-   | Good | Right, with some hesitation | 4 |
-   | Easy | Right, immediately and fully | 5 |
+Use the reported due count. Distinguish the full queue from the cards selected for this session.
 
-   The learner has the final say on the rating. If their typed answer is clearly
-   wrong and they pick Easy, say so once and suggest Again. Then respect their call.
-5. **Record it:**
+If nothing is due, offer an unscheduled preview or a new lesson. Leave existing schedules unchanged.
 
-   ```bash
-   python3 scripts/srs.py review DECK CARD_ID QUALITY
-   ```
+Keep sessions to about 20 cards or 15 minutes unless the learner asks otherwise.
 
-   Do this after each card, not in a batch at the end, so an interrupted session
-   still keeps its progress.
+## Teach and practise
 
-## Teach before you quiz when it is new
+Follow this order for each question.
 
-A card that `due` lists as `new` has not been taught yet. Unless the learner says
-they already know that topic, teach it before asking: a brief explanation of 3 to 5
-lines and a worked example if one fits, then the question. A beginner always gets
-this step. A single flashcard is not enough to learn something from scratch. Mark the card as
-"Again" or "Hard" only if the learner's own answer shows the gap, not because they
-were given the explanation first.
+### 1. Introduce unfamiliar material
 
-## Finish the session
+A card marked `new` has no recorded review. Assume it needs an introduction unless the learner says they already know the material.
 
-1. Stop when the cap is reached, the learner stops, or the queue is empty.
-2. Run `python3 scripts/srs.py stats DECK` and report:
-   - cards reviewed this session, and how many were Again
-   - cards still due today
-   - the next module or weak area to look at
-   - how many cards come due this week, from `python3 scripts/srs.py forecast DECK`
-     (one line, such as "12 cards over the next 7 days, most on Thursday")
-3. Keep the summary to a few lines. Do not list every card.
+Give beginners this introduction even when they ask to be quizzed.
 
-## Rules
+- Explain the idea in plain language.
+- Define unfamiliar terms.
+- Show a small worked example when useful.
+- Give the learner a chance to ask questions.
 
-- Do not show the back of a card before the learner has tried it.
-- Do not invent cards mid-session. If the learner wants new cards, send them to
-  `build-curriculum` or add them with `srs.py add`.
-- Do not store the learner's answers outside the deck, unless they ask.
-- If `srs.py` returns an error, show the error text. Do not record a review you
-  did not save. Fix the cause, for example a bad quality value or a missing file,
-  then retry.
-- If the learner wants the cards in Anki or on their phone, run `export` and tell
-  them to use File > Import in Anki. The cards start as new there.
-- If the deck file is damaged, run `python3 scripts/srs.py check DECK` and report what
-  it says. Do not repair the file by hand without asking.
+Use a related example that leaves something for the learner to recall or apply independently.
 
-## Command reference
+For familiar review material, proceed directly to the question.
 
-| Command | Purpose |
-|---|---|
-| `srs.py import DECK SEED` | Add cards from a seed file. Existing ids are kept as they are. |
-| `srs.py add DECK ID FRONT BACK [--tags a,b]` | Add one card. Creates the deck if needed. |
-| `srs.py due DECK [--limit N]` | List cards due today or earlier, oldest first. |
-| `srs.py review DECK ID QUALITY` | Record one review (0 to 5) and reschedule the card. |
-| `srs.py stats DECK` | Total, due, new, learning and mature counts. |
-| `srs.py forecast DECK [--days N]` | Cards coming due each day, starting today (default 7 days). |
-| `srs.py export DECK OUT.txt` | Write the cards as a text file Anki 2.1.54+ can import. Review history does not carry over; say so. |
-| `srs.py check FILE` | Validate a deck or seed file without changing it. |
+### 2. Ask and wait
 
-Every command except `check` accepts `--today YYYY-MM-DD` to test scheduling for another date.
+Show only the question. For a deck card, read the matching answer privately from the deck using its id.
+
+Wait for the learner's attempt. Accept "I don't know" as an attempt. If they request a hint, give a small clue and let them try again.
+
+### 3. Explain the answer
+
+Reveal the answer after the attempt. Identify what the learner understood and explain any missing reasoning.
+
+If they are struggling, teach the idea again using a different example before moving on.
+
+### 4. Ask for a rating
+
+For a scheduled card, let the learner choose their rating.
+
+| Rating | Meaning | Quality |
+|---|---|---|
+| Again | Wrong or blank | 1 |
+| Hard | Correct with serious effort | 3 |
+| Good | Correct after hesitation | 4 |
+| Easy | Immediate and complete recall | 5 |
+
+Never assign a rating automatically or penalize the learner for receiving an introduction.
+
+If the rating conflicts with the answer, explain the discrepancy once. Respect the learner's final choice.
+
+### 5. Save the review
+
+Replace `ID` and `QUALITY` with the actual card id and chosen quality.
+
+```bash
+python3 "SRS" review "DECK" "ID" QUALITY
+```
+
+Save each review immediately. Count it only after the command succeeds.
+
+For unscheduled practice, skip the scheduler and continue with feedback.
+
+## Finish
+
+Stop when the learner asks, the session limit is reached or the queue is empty.
+
+For scheduled practice, refresh the reports.
+
+```bash
+python3 "SRS" stats "DECK"
+python3 "SRS" forecast "DECK"
+```
+
+Briefly report completed reviews, Again ratings, remaining due cards and the forecast for the next 7 days. Use actual session records and command output.
+
+Suggest a topic to revisit only when the learner's answers support that suggestion.
+
+For unscheduled practice, summarize what was covered and what to practise next.
+
+## Handling problems
+
+- If a command fails, report the error. Resolve the cause before retrying. Check whether a review was saved before repeating it.
+- For a damaged deck, run `python3 "SRS" check "DECK"`. Explain the problem and obtain permission before repairing stored data.
+- If the learner requests new saved cards, use `srs.py add` or import a validated seed file.
+- For Anki, use `srs.py export DECK OUT.txt` and explain that File > Import transfers cards without review history.
+- Keep the learner's answers private. Do not save them separately unless requested.

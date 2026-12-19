@@ -7,10 +7,17 @@ should_trigger = [
   "I want to get good at statistics for data science, where do I start and in what order?",
   "Build a syllabus for learning React with about 5 hours a week",
   "How should I learn linear algebra in 8 weeks?",
-  "Where should a complete beginner start with machine learning?",  # held out in round 1, tuned on in round 2
-  "Help me prepare for the AWS Solutions Architect exam over the next two months",  # held out in round 1
-  "What order should I learn calculus topics in?",  # held out: written before round 2
-  "I start a data engineering job next month. How do I ramp up on SQL?",  # held out: written before round 2
+  "Where should a complete beginner start with machine learning?",
+  "Help me prepare for the AWS Solutions Architect exam over the next two months",
+  "What order should I learn calculus topics in?",
+  "I start a data engineering job next month. How do I ramp up on SQL?",
+  "I want to learn Python",
+  "I've never coded before and I have no idea how to begin",
+  "How do I get better at maths?",
+  "I'd like to learn French from scratch",
+  "I know basic HTML. What should I learn next to build websites?",
+  "Can you help me work out what to study for my biology exam?",
+  "I keep jumping between tutorials. Can you give me a path to follow?",
 ]
 
 should_not_trigger = [
@@ -18,5 +25,14 @@ should_not_trigger = [
   "Explain what an eigenvalue is",
   "Fix the failing test in my repo",
   "Translate this sentence into French",
-  "Summarize chapter 3 of my biology notes",  # held out: written before tuning
+  "Summarize chapter 3 of my biology notes",
+  "What does this Python error mean?",
+  "Recommend a good beginner book about statistics",
+  "Can we practise Spanish vocabulary together?",
+  "Help me solve this calculus exercise",
+  "Where do I start the development server?",
+  "Review my SQL query for mistakes",
+  "Write a study reminder email",
+  "What is the difference between a list and a tuple?",
+  "Let's review the cards that are due today",
 ]

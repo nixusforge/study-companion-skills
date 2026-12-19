@@ -7,6 +7,16 @@ should_trigger = [
   "Let's review the cards that are due today",
   "I have 15 minutes, test me on what I learned yesterday",
   "Start a study session on my linear algebra deck",
+  "Help me study for my biology test",
+  "Can we practise Spanish vocabulary together?",
+  "Go over these notes with me and see what I remember",
+  "I'm completely new to algebra. Teach me a bit and then quiz me",
+  "Help me remember these definitions",
+  "Ask me questions about photosynthesis one at a time",
+  "I don't have flashcards yet. Can you test me on basic Python?",
+  "What cards do I have due?",
+  "Let's carry on studying where we left off",
+  "Can you help me revise for my exam right now?",
 ]
 
 should_not_trigger = [
@@ -14,4 +24,14 @@ should_not_trigger = [
   "What is spaced repetition and why does it work?",
   "Write a Python function that shuffles a list",
   "Recommend a good book about habits",
+  "I want to learn Python. Where should I start?",
+  "Explain what an eigenvalue is",
+  "Summarize these biology notes",
+  "Write a multiple choice quiz for my students",
+  "Make a revision timetable for my exams",
+  "Review this pull request",
+  "When is my electricity bill due?",
+  "Translate these Spanish words into English",
+  "What is the best order to learn calculus topics in?",
+  "Write a review of this book",
 ]

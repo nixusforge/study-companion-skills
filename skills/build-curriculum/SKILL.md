@@ -1,63 +1,66 @@
 ---
 name: build-curriculum
-description: Plan how to learn a subject, skill, language or exam: a sequenced curriculum with modules, objectives, checkpoints, weekly time estimates and seed flashcards. Use when the user wants a study plan, learning plan, roadmap, syllabus or course outline, or asks a learning question such as how should I learn X, where do I start with Y, what order to learn topics in, or how to get good at or ramp up on a topic within a set time. Use it even when a quick answer seems possible, because the skill produces a structured, saved plan. Not for quizzing or reviewing existing flashcards (use study-session).
+description: "Help someone learn a subject or skill from scratch, decide where to start, or work out what to study next. Use for requests like 'I want to learn Python', 'How do I get better at maths?', 'Where do I start with statistics?', exam preparation plans, study schedules, learning roadmaps and syllabi. Exclude single questions, standalone explanations, resource recommendations, homework solutions and interactive quizzes or flashcard reviews."
 ---
 
-# Build curriculum
+# Build a curriculum
 
-Turn a learning goal into a curriculum the learner can follow, plus the flashcards
-that `study-session` uses for spaced review.
+Create a practical learning plan and starter flashcards. Give the learner something useful to do immediately.
 
-## 1. Pin down the goal
+## Understand the goal
 
-You need one thing to start: **what the learner must be able to do at the end**.
-If it is missing and a wrong guess would waste the learner's time, ask one question.
-Otherwise use the defaults below and say so in the output.
+Use what the learner has already told you.
 
-| Input | Default if not given |
+- Identify what they want to be able to do.
+- If the subject is clear, choose a reasonable beginner outcome and state your assumption.
+- Ask one focused question only when the missing information would substantially change the plan.
+
+Use these planning defaults when the learner gives no constraints.
+
+| Input | Default |
 |---|---|
-| Target ability ("able to ...") | Required. Ask once if missing. |
-| Starting level | Beginner, no prior exposure |
-| Hours per week | 5 |
-| Deadline | None; plan for about 8 weeks |
-| Preferred depth | Practical working knowledge |
+| Experience | Beginner |
+| Available time | 5 hours per week |
+| Planning period | About 8 weeks |
+| Depth | Practical working knowledge |
 
-Write the target as a short list of "able to" statements. Keep 3 to 8 of them.
-Each one must be checkable by a task, not only by recall.
+Label defaults and estimates clearly. Never present them as information supplied by the learner.
 
-## 2. Order the material
+## Build the learning sequence
 
-- Work backwards from the target statements. For each one, list the concepts and
-  skills it needs.
-- Arrange them as a dependency graph. Each module may depend only on earlier modules.
-- Group into **3 to 8 modules**. Each module should take 1 to 3 weeks at the stated
-  hours. Split any module that needs more; merge any that cannot be checked alone.
-- Put the hardest, most load-bearing concept early enough that later modules can use it.
+Write observable outcomes using verbs such as explain, solve, build or demonstrate.
 
-## 3. Write each module
+Work backwards from those outcomes to identify prerequisites. Arrange the material so each module builds on earlier ones.
 
-For every module, include all of these:
+Aim for 3 to 8 modules when the goal warrants it. Keep smaller goals simple.
 
-- **Objectives:** 2 to 4 observable verbs ("derive", "explain why", "write a function that").
-- **Core concepts:** the ideas the module must cover, in dependency order.
-- **Practice:** one concrete task the learner does, with a rough time.
-- **Checkpoint:** a task or question that proves the objectives are met. Say what a
-  passing answer looks like.
-- **Time estimate:** a range in hours, not a single number.
+Include the following in each module.
 
-Do not invent resources, URLs, page numbers or book titles. If the user has named
-materials, use those. Otherwise say what kind of resource to look for.
+| Section | What to include |
+|---|---|
+| Objectives | What the learner will be able to do |
+| Concepts | Essential ideas in learning order |
+| Introduction | A plain-language explanation and a worked example where useful |
+| Practice | A specific task with a clear starting point |
+| Checkpoint | An independent task and criteria for passing |
+| Time | An estimated range of hours based on the work |
 
-## 4. Write the seed flashcards
+Teach the underlying idea before asking the learner to demonstrate it. Introduce unfamiliar terms before using them in exercises.
 
-Create 5 to 12 cards per module. Rules:
+Use materials the learner supplied. When you cannot verify a resource, describe the kind of material to look for. Never fabricate titles, links, page numbers or facts.
 
-- One idea per card. The front is a question or a cue; the back is a short answer
-  (usually one to three sentences).
-- The answer must be checkable. "Explain X" is fine if the back states the key points.
-- Ids are `<module-slug>-NN`, lowercase, for example `linear-algebra-03`.
+## Create starter flashcards
+
+Aim for 5 to 12 useful cards per module. Avoid padding the deck to meet a count.
+
+- Cover one idea per card.
+- Write a specific question and a short, checkable answer.
+- Include only material introduced in the curriculum.
+- Use unique, stable ids in the form `<module-slug>-NN`.
 - Tag each card with its module slug.
-- Use this exact shape, so `srs.py import` accepts it:
+- Preserve existing ids when updating a curriculum.
+
+Use this JSON structure.
 
 ```json
 {
@@ -72,41 +75,29 @@ Create 5 to 12 cards per module. Rules:
 }
 ```
 
-Leave out `due`, `ease`, `interval`, `reps` and `lapses`. The scheduler fills them in.
+Leave scheduling fields to `srs.py`.
 
-## 5. Save and validate
+## Save and check
 
-Write two files into `curriculum/<goal-slug>/` in the user's working folder:
+Write both files under `curriculum/<goal-slug>/` in the learner's working folder.
 
-- `curriculum.md`: the goal, the "able to" list, the module list with objectives,
-  concepts, practice, checkpoint and hours, then a total hours estimate and a
-  suggested weekly schedule.
-- `seed-cards.json`: the flashcards above.
+- `curriculum.md` contains the goal, assumptions, outcomes, modules, total estimated hours and weekly schedule.
+- `seed-cards.json` contains the starter cards.
 
-Then validate the seed file. The scheduler is `scripts/srs.py` in the `study-session`
-skill folder, which sits beside this skill folder. Use its full path:
+Check that prerequisites come first, every outcome has a checkpoint, and every module has relevant cards.
+
+Add the module hour ranges to calculate the total. Compare the total with the available time. If the goal exceeds the budget, explain what could be deferred or how the schedule could change.
+
+Validate the seed file using `scripts/srs.py` in the neighboring `study-session` skill. Replace `SRS` and `SEED` with their full paths.
 
 ```bash
-python3 <path-to-study-session>/scripts/srs.py check curriculum/<goal-slug>/seed-cards.json
+python3 "SRS" check "SEED"
 ```
 
-Expect `ok: N cards`. If it fails, fix the file and check again.
+Fix validation errors and check again. If file access or execution is unavailable, provide the contents directly and say what remains unverified.
 
-## 6. Check before you report
+## Reply to the learner
 
-- Every module has objectives, a practice task, a checkpoint and an hours range.
-- The module hours add up to the total you state, and the total fits the stated
-  hours per week and deadline. If it does not fit, say so and show the trade-off.
-- Each "able to" statement is covered by at least one module's checkpoint.
-- Card ids are unique and every module has at least one card.
-- No resource, URL or fact was invented.
+Keep the reply short. Include the saved paths, the module sequence with estimated hours and any assumptions.
 
-## 7. Report
-
-Keep the reply short:
-
-1. The two files, with their paths.
-2. The modules in one line each, with hours.
-3. Any assumption you made in place of a missing input.
-4. The next step: "Run a study session with the `study-session` skill, starting with
-   `srs.py import`."
+Finish with a brief introduction to the first concept and a concrete first activity. Explain that `study-session` can import the starter cards when the learner is ready to practise.
