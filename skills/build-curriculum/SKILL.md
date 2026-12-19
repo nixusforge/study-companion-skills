@@ -1,6 +1,6 @@
 ---
 name: build-curriculum
-description: "Help someone learn a subject or skill from scratch, decide where to start, or work out what to study next. Use for requests like 'I want to learn Python', 'How do I get better at maths?', 'Where do I start with statistics?', exam preparation plans, study schedules, learning roadmaps and syllabi. Exclude single questions, standalone explanations, resource recommendations, homework solutions and interactive quizzes or flashcard reviews."
+description: "Use for broad learning goals, deciding where to start, choosing what to study next and finding the best order to learn topics. Trigger even without an explicit request for a plan, as in 'I want to learn Python', 'How do I get better at maths?', 'I'd like to learn French from scratch' or a complete beginner who has no idea how to begin. Includes learning roadmaps, syllabi, study schedules, revision timetables, getting ready for a new job, choosing what to study for an exam and preparing over weeks or months. Leave requests to practise together, be tested, memorize material or review flashcards now to study-session. Exclude standalone questions, explanations, summaries, resource recommendations, homework solutions and troubleshooting."
 ---
 
 # Build a curriculum

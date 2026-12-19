@@ -1,6 +1,6 @@
 ---
 name: study-session
-description: "Help someone study now through interactive teaching, recall practice or flashcards. Use for 'quiz me', 'help me study for my test', 'can we practise together?', 'go over these notes with me', 'help me remember this' and requests to review due cards. Beginners and learners without a deck are welcome. Exclude learning plans, standalone explanations, summaries, writing a quiz for someone else and unrelated reviews."
+description: "Use whenever the learner asks you to test them, quiz them, ask them questions or help them remember or memorize material. Trigger on short timed check-ins on recent material, requests to help remember definitions or terms, and asking questions one at a time on a topic. No deck, notes, named topic or prior study history is required. Includes 'help me study for my biology test', revising for an exam now, practising vocabulary together, going over notes to check recall, teaching a beginner then quizzing them, resuming a previous session, reviewing flashcards and checking which cards are due. Leave broad learning goals, choosing what to study, topic order and study timetables to build-curriculum. Exclude standalone explanations, summaries, writing quizzes for others and unrelated reviews."
 ---
 
 # Run a study session
